@@ -96,14 +96,30 @@ const Index = () => {
     useEffect(() => {
         try {
             const stored = localStorage.getItem('rentalEvaluations');
-            if (stored) {
-                setSavedEvaluations(JSON.parse(stored));
+            if (stored) setSavedEvaluations(JSON.parse(stored));
+
+            const storedIds = localStorage.getItem('selectedComparisonIds');
+            if (storedIds) setSelectedIds(JSON.parse(storedIds));
+
+            const draft = localStorage.getItem('rentalDraft');
+            if (draft) {
+                const { info: di, scores: ds, notes: dn } = JSON.parse(draft);
+                if (di) setInfo(di);
+                if (ds) setScores(ds);
+                if (dn) setNotes(dn);
             }
         } catch (error) {
-            console.error("Failed to parse evaluations from localStorage", error);
-            showError("Không thể tải danh sách đã lưu.");
+            console.error('Failed to restore state from localStorage', error);
         }
     }, []);
+
+    // Auto-save draft
+    useEffect(() => {
+        const t = setTimeout(() => {
+            localStorage.setItem('rentalDraft', JSON.stringify({ info, scores, notes }));
+        }, 800);
+        return () => clearTimeout(t);
+    }, [info, scores, notes]);
 
     const handleInfoChange = (e: React.ChangeEvent<HTMLInputElement>) => setInfo({ ...info, [e.target.name]: e.target.value });
     const handleScoreChange = (text: string, value: number[]) => setScores({ ...scores, [text]: value[0] });
@@ -113,7 +129,8 @@ const Index = () => {
         setInfo({ address: '', contact: '', price: '' });
         setScores(initialScores);
         setNotes({ pros: '', cons: '', questions: '' });
-        showSuccess("Đã làm mới biểu mẫu.");
+        localStorage.removeItem('rentalDraft');
+        showSuccess('Đã làm mới biểu mẫu.');
     };
 
     const { totalScore, categoryScores } = useMemo(() => {
@@ -156,19 +173,28 @@ const Index = () => {
         const updated = savedEvaluations.filter(e => e.id !== id);
         setSavedEvaluations(updated);
         localStorage.setItem('rentalEvaluations', JSON.stringify(updated));
-        setSelectedIds(prev => prev.filter(selectedId => selectedId !== id));
-        showSuccess("Đã xóa đánh giá.");
+        setSelectedIds(prev => {
+            const next = prev.filter(sid => sid !== id);
+            localStorage.setItem('selectedComparisonIds', JSON.stringify(next));
+            return next;
+        });
+        showSuccess('Đã xóa đánh giá.');
     };
 
     const handleDeleteAll = () => {
         setSavedEvaluations([]);
         localStorage.removeItem('rentalEvaluations');
         setSelectedIds([]);
-        showSuccess("Đã xóa tất cả đánh giá đã lưu.");
+        localStorage.removeItem('selectedComparisonIds');
+        showSuccess('Đã xóa tất cả đánh giá đã lưu.');
     };
 
     const handleSelectionChange = (id: string, isSelected: boolean) => {
-        setSelectedIds(prev => isSelected ? [...prev, id] : prev.filter(selectedId => selectedId !== id));
+        setSelectedIds(prev => {
+            const next = isSelected ? [...prev, id] : prev.filter(sid => sid !== id);
+            localStorage.setItem('selectedComparisonIds', JSON.stringify(next));
+            return next;
+        });
     };
 
     const chartDatasets = useMemo(() => {

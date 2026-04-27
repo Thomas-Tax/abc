@@ -1,8 +1,12 @@
 import { useMemo } from 'react';
+import ReactDOM from 'react-dom/client';
+import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { TrendingUp, Trophy, Medal } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { TrendingUp, Trophy, Medal, FileDown } from 'lucide-react';
 import type { Evaluation } from '@/pages/Index';
+import { PrintableComparison } from '@/components/PrintableComparison';
 
 const MAX_SCORE = 255;
 
@@ -42,12 +46,33 @@ export const ComparisonPanel = ({ evaluations }: ComparisonPanelProps) => {
 
   const cols = Math.min(evaluations.length, 5);
 
+  const handleDownloadPdf = () => {
+    const win = window.open('', '_blank');
+    if (!win) return;
+    const root = win.document.createElement('div');
+    win.document.body.appendChild(root);
+    ReactDOM.createRoot(root).render(
+      <React.StrictMode>
+        <PrintableComparison evaluations={ranked} />
+      </React.StrictMode>
+    );
+    setTimeout(() => win.print(), 1200);
+  };
+
   return (
     <Card className="shadow-xl border-2 border-blue-200">
       <CardHeader className="pb-4">
         <CardTitle className="flex items-center gap-2 text-blue-700">
           <TrendingUp className="h-5 w-5" />
           So sánh trực quan {evaluations.length} căn đã chọn
+          <Button
+            size="sm"
+            variant="outline"
+            className="ml-auto text-blue-700 border-blue-300 hover:bg-blue-50"
+            onClick={handleDownloadPdf}
+          >
+            <FileDown className="h-4 w-4 mr-1.5" /> Xuất PDF So sánh
+          </Button>
         </CardTitle>
         <p className="text-xs text-muted-foreground">Tick ô "Chọn" trong danh sách phía dưới để thêm/bớt căn so sánh</p>
       </CardHeader>
